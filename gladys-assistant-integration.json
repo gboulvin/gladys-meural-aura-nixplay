@@ -8,8 +8,8 @@
     "de": "Steuern und überwachen Sie Ihre vernetzten Meural-Bilderrahmen in Gladys.",
     "es": "Controle y supervise sus marcos de fotos conectados Meural en Gladys."
   },
-  "version": "1.0.0",
-  "docker_image": "ghcr.io/gboulvin/gladys-meural-aura-nixplay:1.0.0",
+  "version": "1.1.0",
+  "docker_image": "ghcr.io/gboulvin/gladys-meural-aura-nixplay:1.1.0",
   "gladys_version": ">=5.1.0",
   "cover_image": "https://raw.githubusercontent.com/gboulvin/gladys-meural-aura-nixplay/main/cover.png",
   "categories": ["multimedia"],

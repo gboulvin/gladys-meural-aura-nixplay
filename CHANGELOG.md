@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-08
+
 ### Added
 
 - Meural cloud integration: one device per frame with a display (awake/sleeping) switch, read at a configurable interval.
@@ -24,4 +26,5 @@ the notes of the version's GitHub Release.
 
 - The template demo devices and the Open-Meteo example driver.
 
-[Unreleased]: https://github.com/gboulvin/gladys-meural-aura-nixplay/commits/main
+[Unreleased]: https://github.com/gboulvin/gladys-meural-aura-nixplay/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/gboulvin/gladys-meural-aura-nixplay/releases/tag/v1.1.0
