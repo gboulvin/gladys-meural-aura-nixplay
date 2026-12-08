@@ -12,6 +12,16 @@ the notes of the version's GitHub Release.
 
 ### Added
 
-- First version of the Meural / Aura / Nixplay integration, created from the Gladys JavaScript template.
+- Meural cloud integration: one device per frame with a display (awake/sleeping) switch, read at a configurable interval.
+- Scene trigger `frame_display_changed`, scene actions `set_display` and `refresh_frames`, dashboard widget `frames_status`, and a "Test the connection" button.
+- Descriptions, manifest texts and documentation in English, French, German and Spanish; cover image.
+
+### Changed
+
+- The SDK `@gladysassistant/integration-sdk` is already at its latest version (0.16.1): no bump needed.
+
+### Removed
+
+- The template demo devices and the Open-Meteo example driver.
 
 [Unreleased]: https://github.com/gboulvin/gladys-meural-aura-nixplay/commits/main

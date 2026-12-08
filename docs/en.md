@@ -1,6 +1,6 @@
 # Meural / Aura / Nixplay
 
-Cadres photo connectés
+Connected photo frames: control your Meural frames from Gladys.
 
 ## Installation
 
@@ -10,11 +10,20 @@ Cadres photo connectés
 
 ## Configuration
 
-Open the **Configuration** tab of the integration and fill in the requested fields. Each field is explained on the screen. Save: the integration connects and shows its status.
+Open the **Configuration** tab, enter the e-mail and password of your Meural account, and save. The **Test the connection** button checks them and counts your frames. The refresh interval (60 s to 1 h, 5 min by default) sets how often the cloud is read.
+
+Only **Meural** frames are supported for now. Aura and Nixplay frames are not supported yet. The integration uses the cloud: it needs an Internet connection and sends your credentials only to the Meural service. Every country is supported.
 
 ## Usage
 
-The devices found by the integration show up in Gladys. You can add them to your dashboards and use them in your scenes.
+Each frame of your account becomes a device with one **Display** switch (on = awake, off = sleeping). Open the Discovery tab to add them.
+
+## Scenes and dashboards
+
+- **Trigger** _Frame display changed_: fires when a frame wakes up or goes to sleep. Filter by frame and by new state; `state` and `name` are available as variables.
+- **Action** _Wake or sleep a frame_: turns the display on or off. Output: `state`.
+- **Action** _Refresh the frames_: reads the cloud now. Outputs: `frames` (found) and `awake`.
+- **Widget** _Photo frames_: the state of each frame and a refresh button.
 
 ## Help
 

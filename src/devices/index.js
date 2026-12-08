@@ -1,153 +1,170 @@
 // -----------------------------------------------------------------------------
-// Device registry.
-//
-// Add or remove device types here. Each device lives in its own file and
-// exposes the same shape:
-//   - key                        : short identifier (used in logs)
-//   - deviceExternalId(gladys)   : the device external_id (for dispatch)
-//   - buildDevice(gladys, config): the discovery payload sent to Gladys. Every
-//     feature carries `name`, `min`, `max`, `read_only` and `has_feedback`,
-//     even a text or image one (min: 0, max: 0): see switchDevice.js
-//   - onPoll(gladys, config)      (optional): periodic read, for a device
-//     published with a `poll_frequency` (see createPoller below)
-//   - onSetValue(gladys, {...})   (optional): run a user command
-//   - onGetImage(gladys, {...})   (optional): fresh camera capture, resolved
-//     as an `image/jpg;base64,...` string (cameras only)
-//   - startPush(gladys, config)   (optional): subscribe to a real-time stream
-//   - transport(gladys, config)   (optional): effective transport of the
-//     device, shown as a badge in Gladys. Either a plain string ('local' |
-//     'cloud' | 'unreachable') or an object `{ transport, degraded, message }`
-//     to also flag the "works, but not nominal" state (orange dot + tooltip)
-//   - identify(gladys, {...})     (optional): make the physical device signal
-//     itself (blink...), used by the `identify` manifest action
-//   - actions                     (optional): manifest action handlers, keyed
-//     by the action `key` declared in gladys-assistant-integration.json
-//   - sceneTriggers               (optional): keys of the manifest
-//     `scene_triggers` the device fires with `gladys.publishSceneEvent`
+// Frames registry: caches the frames read from the cloud, publishes their
+// states, fires the scene trigger and runs the commands.
 // -----------------------------------------------------------------------------
 
-import { DEVICE_POLL_FREQUENCIES } from '@gladysassistant/integration-sdk';
-import { weatherStation } from './weatherStation.js';
-import { switchDevice } from './switchDevice.js';
-import { light } from './light.js';
-import { plug } from './plug.js';
-import { motionSensor } from './motionSensor.js';
-import { camera } from './camera.js';
+import { createLogger } from '@gladysassistant/integration-sdk';
+import { hasCredentials } from '../config.js';
+import { createMeuralClient } from '../meural.js';
+import { buildFrameDevice, frameIds, FEATURE_DISPLAY } from './frame.js';
 
-export const DEVICE_BLUEPRINTS = [weatherStation, switchDevice, light, plug, motionSensor, camera];
+const logger = createLogger({ name: 'frames' });
 
-// Every scene trigger key the devices fire: each one must be declared in the
-// manifest `scene_triggers` field, or the core answers 404 (see the tests).
-export const SCENE_TRIGGER_KEYS = DEVICE_BLUEPRINTS.flatMap((bp) => bp.sceneTriggers ?? []);
-
-/**
- * Build the discovery payload for Gladys (all devices).
- */
-export function buildDiscoveredDevices(gladys, config) {
-  return DEVICE_BLUEPRINTS.map((bp) => bp.buildDevice(gladys, config));
-}
-
-/**
- * Find the blueprint that owns a given device, from its external_id
- * (used to route onPoll / onSetValue / onGetImage to the right device).
- */
-export function findBlueprintByDevice(gladys, device) {
-  return DEVICE_BLUEPRINTS.find((bp) => bp.deviceExternalId(gladys) === device.external_id);
-}
+// Scene trigger key, as declared in the manifest `scene_triggers`. Keys are
+// forever: scenes store it.
+export const DISPLAY_CHANGED_TRIGGER = 'frame_display_changed';
+export const SCENE_TRIGGER_KEYS = [DISPLAY_CHANGED_TRIGGER];
 
 // Gladys' poll ticks drift by a few milliseconds: a read due within the next
-// half-minute runs now, so a 300 s interval does not slip to 360 s.
-const POLL_TOLERANCE_MS = DEVICE_POLL_FREQUENCIES.EVERY_MINUTES / 2;
+// half-minute runs now.
+const POLL_TOLERANCE_MS = 30_000;
 
-/**
- * Create the `onPoll` dispatcher: route the poll to the owner blueprint, at
- * the refresh interval the user chose (`poll_frequency` config, in seconds).
- *
- * Gladys polls a device at a fixed pace, read once when the device is
- * created and at most once a minute (DEVICE_POLL_FREQUENCIES). The polled
- * devices declare that minute, and the slower interval of the config is
- * applied here by skipping the polls in between: the user can change it at
- * any time, without re-creating the devices.
- *
- * Resolves `true` when the device was read, `false` when the poll was
- * skipped. A read that throws is retried at the next poll.
- */
-export function createPoller() {
-  const lastReads = new Map();
-  return async function pollDevice(gladys, device, config) {
-    const blueprint = findBlueprintByDevice(gladys, device);
-    if (!blueprint || typeof blueprint.onPoll !== 'function') {
-      return false;
+export class FrameManager {
+  constructor({ clientFactory = createMeuralClient } = {}) {
+    this.clientFactory = clientFactory;
+    this.client = null;
+    this.frames = new Map(); // cloud id -> { id, name, awake }
+    this.lastRefresh = null;
+    this.lastError = null;
+  }
+
+  /** (Re)build the cloud client from the config; forgets nothing else. */
+  configure(config) {
+    this.client = hasCredentials(config)
+      ? this.clientFactory({ email: config.email, password: config.password })
+      : null;
+    this.lastRefresh = null;
+  }
+
+  get connected() {
+    return this.client !== null && this.lastError === null && this.lastRefresh !== null;
+  }
+
+  list() {
+    return [...this.frames.values()];
+  }
+
+  /** Discovery payload; reads the cloud first so the list is fresh. */
+  async buildDiscoveredDevices(gladys) {
+    await this.refresh(gladys, { silent: true });
+    return this.list().map((frame) => buildFrameDevice(gladys, frame));
+  }
+
+  /**
+   * Read the cloud, publish every state, fire the trigger for the frames whose
+   * display changed since the previous read (never on the first observation).
+   */
+  async refresh(gladys, { silent = false } = {}) {
+    if (!this.client) {
+      return [];
     }
-    const now = Date.now();
-    const lastRead = lastReads.get(device.external_id);
+    let frames;
+    try {
+      frames = await this.client.listFrames();
+      this.lastError = null;
+    } catch (err) {
+      this.lastError = err;
+      throw err;
+    }
+    this.lastRefresh = Date.now();
+    for (const frame of frames) {
+      const before = this.frames.get(frame.id);
+      this.frames.set(frame.id, frame);
+      if (silent) {
+        continue;
+      }
+      await this.publish(gladys, frame);
+      if (before && before.awake !== frame.awake) {
+        await this.fireDisplayChanged(gladys, frame);
+      }
+    }
+    return frames;
+  }
+
+  async publish(gladys, frame) {
+    await gladys.publishState(
+      frameIds(gladys, frame.id).feature(FEATURE_DISPLAY),
+      frame.awake ? 1 : 0,
+    );
+  }
+
+  async fireDisplayChanged(gladys, frame) {
+    try {
+      // `data` is flat; only the keys declared in the manifest are kept.
+      await gladys.publishSceneEvent(DISPLAY_CHANGED_TRIGGER, {
+        device: frameIds(gladys, frame.id).device,
+        state: frame.awake ? 'awake' : 'sleeping',
+        name: frame.name,
+      });
+    } catch (err) {
+      logger.error('Scene event publication failed', err);
+    }
+  }
+
+  /** Poll hook: reads at the user's interval. Resolves false when skipped. */
+  async poll(gladys, config) {
     if (
-      lastRead !== undefined &&
-      now - lastRead < config.poll_frequency * 1000 - POLL_TOLERANCE_MS
+      this.lastRefresh !== null &&
+      Date.now() - this.lastRefresh < config.poll_frequency * 1000 - POLL_TOLERANCE_MS
     ) {
       return false;
     }
-    await blueprint.onPoll(gladys, config);
-    lastReads.set(device.external_id, now);
+    await this.refresh(gladys);
     return true;
-  };
-}
-
-/**
- * Build the `publishTransports` payload: one entry per blueprint that reports
- * its effective transport (dual-channel devices). Devices with a single,
- * obvious channel simply do not implement `transport()`.
- *
- * A blueprint returns either a plain transport string, or an object
- * `{ transport, degraded, message }` when it needs to flag a degraded state
- * (SDK v0.7+): "it works, but not in the nominal mode" — e.g. local preferred
- * but refused, falling back to cloud. Entries WITHOUT `degraded` clear a
- * previously published degraded state, so nominal blueprints have nothing
- * special to do.
- */
-export function buildTransportEntries(gladys, config) {
-  return DEVICE_BLUEPRINTS.filter((bp) => typeof bp.transport === 'function').map((bp) => {
-    const reported = bp.transport(gladys, config);
-    const entry = typeof reported === 'string' ? { transport: reported } : reported;
-    return { external_id: bp.deviceExternalId(gladys), ...entry };
-  });
-}
-
-/**
- * Make a device signal itself (blink...) so the user can spot it among
- * identical hardware. Resolves `false` when the device has no way to.
- *
- * Written once, reached from three surfaces: the `identify` manifest action
- * (Configuration screen), the `identify_device` scene action (src/scenes.js)
- * and the button of the `demo_status` dashboard widget (src/widgets.js).
- */
-export async function signalDevice(gladys, externalId, config) {
-  const blueprint = findBlueprintByDevice(gladys, { external_id: externalId });
-  if (!blueprint || typeof blueprint.identify !== 'function') {
-    return false;
   }
-  await blueprint.identify(gladys, { config });
-  return true;
+
+  /** Cloud id of a Gladys device external_id, or undefined. */
+  frameIdOf(gladys, externalId) {
+    return this.list().find((frame) => frameIds(gladys, frame.id).device === externalId)?.id;
+  }
+
+  /** Wake or sleep a frame, from its device external_id. */
+  async setAwake(gladys, externalId, awake) {
+    const id = this.frameIdOf(gladys, externalId);
+    if (id === undefined) {
+      throw new Error(`Unknown frame ${externalId}`);
+    }
+    if (!this.client) {
+      throw new Error('Credentials are missing');
+    }
+    await this.client.setAwake(id, awake);
+    // Remember the confirmed state: the next poll then sees no "change" and
+    // fires no event for a command we ran ourselves.
+    const frame = { ...this.frames.get(id), awake };
+    this.frames.set(id, frame);
+    await this.publish(gladys, frame);
+    return frame;
+  }
 }
 
-/**
- * Handler of the `identify` manifest action: make the chosen device signal
- * itself, and say so under the button.
- *
- * `externalId` comes from the action's dynamic select (`"source": "devices"`
- * in the manifest): the Configuration screen populates the options with the
- * integration's OWN created devices (label = device name, value =
- * external_id), so the user never copies an identifier by hand.
- */
-export async function identifyDevice(gladys, externalId, config) {
-  if (!(await signalDevice(gladys, externalId, config))) {
+/** Handler of the `test_connection` manifest action. */
+export async function testConnection(config, clientFactory = createMeuralClient) {
+  if (!hasCredentials(config)) {
     return {
-      en: 'This device has no way to signal itself.',
-      fr: 'Cet appareil ne peut pas se signaler.',
+      en: 'Fill in your Meural e-mail and password first.',
+      fr: "Renseignez d'abord l'e-mail et le mot de passe Meural.",
+      de: 'Geben Sie zuerst E-Mail und Passwort von Meural ein.',
+      es: 'Introduzca primero el correo y la contraseña de Meural.',
     };
   }
-  return {
-    en: 'Look around: the device is signalling itself.',
-    fr: "Regardez autour de vous : l'appareil se signale.",
-  };
+  try {
+    const frames = await clientFactory({
+      email: config.email,
+      password: config.password,
+    }).listFrames();
+    return {
+      en: `Connected: ${frames.length} frame(s) found.`,
+      fr: `Connecté : ${frames.length} cadre(s) trouvé(s).`,
+      de: `Verbunden: ${frames.length} Rahmen gefunden.`,
+      es: `Conectado: ${frames.length} marco(s) encontrado(s).`,
+    };
+  } catch (err) {
+    logger.warn(`Connection test failed: ${err.message}`);
+    return {
+      en: 'Connection failed: check the e-mail and password.',
+      fr: 'Échec de connexion : vérifiez l’e-mail et le mot de passe.',
+      de: 'Verbindung fehlgeschlagen: E-Mail und Passwort prüfen.',
+      es: 'Fallo de conexión: compruebe el correo y la contraseña.',
+    };
+  }
 }

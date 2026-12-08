@@ -3,79 +3,76 @@
   "type": "device",
   "name": "Meural / Aura / Nixplay",
   "description": {
-    "en": "Cadres photo connectés",
-    "fr": "Intégration Meural / Aura / Nixplay pour Gladys Assistant.",
-    "de": "Meural / Aura / Nixplay-Integration für Gladys Assistant.",
-    "es": "Integración de Meural / Aura / Nixplay para Gladys Assistant."
+    "en": "Control and monitor your Meural connected photo frames from Gladys.",
+    "fr": "Pilotez et surveillez vos cadres photo connectés Meural dans Gladys.",
+    "de": "Steuern und überwachen Sie Ihre vernetzten Meural-Bilderrahmen in Gladys.",
+    "es": "Controle y supervise sus marcos de fotos conectados Meural en Gladys."
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/gboulvin/gladys-meural-aura-nixplay:1.0.0",
   "gladys_version": ">=5.1.0",
   "cover_image": "https://raw.githubusercontent.com/gboulvin/gladys-meural-aura-nixplay/main/cover.png",
   "categories": ["multimedia"],
-  "transports": ["local", "cloud"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
-      "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+      "label": {
+        "en": "Meural account",
+        "fr": "Compte Meural",
+        "de": "Meural-Konto",
+        "es": "Cuenta Meural"
       },
-      "links": [
-        {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
-        }
-      ]
+      "description": {
+        "en": "Sign in with the account you use in the Meural app. Aura and Nixplay frames are not supported yet.",
+        "fr": "Connectez-vous avec le compte de l'application Meural. Les cadres Aura et Nixplay ne sont pas encore pris en charge.",
+        "de": "Melden Sie sich mit dem Konto der Meural-App an. Aura- und Nixplay-Rahmen werden noch nicht unterstützt.",
+        "es": "Inicie sesión con la cuenta de la app Meural. Los marcos Aura y Nixplay aún no son compatibles."
+      }
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "email",
+      "type": "string",
+      "label": {
+        "en": "E-mail",
+        "fr": "E-mail",
+        "de": "E-Mail",
+        "es": "Correo"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "placeholder": {
+        "en": "you@example.com",
+        "fr": "vous@exemple.fr",
+        "de": "sie@beispiel.de",
+        "es": "usted@ejemplo.es"
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "password",
+      "type": "secret",
+      "label": {
+        "en": "Password",
+        "fr": "Mot de passe",
+        "de": "Passwort",
+        "es": "Contraseña"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
+      "required": true
     },
     {
       "key": "poll_frequency",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Refresh interval (s)",
+        "fr": "Intervalle de rafraîchissement (s)",
+        "de": "Aktualisierungsintervall (s)",
+        "es": "Intervalo de actualización (s)"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "How often the cloud is read, in seconds (one minute minimum).",
+        "fr": "Fréquence de lecture du cloud, en secondes (une minute minimum).",
+        "de": "Wie oft die Cloud gelesen wird, in Sekunden (mindestens eine Minute).",
+        "es": "Frecuencia de lectura de la nube, en segundos (mínimo un minuto)."
       },
       "required": false,
       "default": 300,
@@ -85,95 +82,230 @@
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
       "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "frame_display_changed",
+      "label": {
+        "en": "Frame display changed",
+        "fr": "Affichage d'un cadre modifié",
+        "de": "Anzeige eines Rahmens geändert",
+        "es": "Pantalla de un marco cambiada"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "A frame woke up or went to sleep.",
+        "fr": "Un cadre s'est allumé ou mis en veille.",
+        "de": "Ein Rahmen wurde aktiviert oder ging in Standby.",
+        "es": "Un marco se encendió o pasó a reposo."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Frame",
+            "fr": "Cadre",
+            "de": "Rahmen",
+            "es": "Marco"
+          },
+          "required": false
         },
         {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "key": "state",
+          "type": "select",
+          "label": {
+            "en": "New state",
+            "fr": "Nouvel état",
+            "de": "Neuer Zustand",
+            "es": "Nuevo estado"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "awake",
+              "label": {
+                "en": "Awake",
+                "fr": "Allumé",
+                "de": "An",
+                "es": "Encendido"
+              }
+            },
+            {
+              "value": "sleeping",
+              "label": {
+                "en": "Sleeping",
+                "fr": "En veille",
+                "de": "Standby",
+                "es": "En reposo"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "state",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "New state",
+            "fr": "Nouvel état",
+            "de": "Neuer Zustand",
+            "es": "Nuevo estado"
+          }
+        },
+        {
+          "key": "name",
+          "type": "string",
+          "label": {
+            "en": "Frame name",
+            "fr": "Nom du cadre",
+            "de": "Rahmenname",
+            "es": "Nombre del marco"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "set_display",
+      "label": {
+        "en": "Wake or sleep a frame",
+        "fr": "Allumer ou mettre un cadre en veille",
+        "de": "Rahmen aktivieren oder in Standby",
+        "es": "Encender o poner un marco en reposo"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Turn the display of a frame on or put it to sleep.",
+        "fr": "Allume l'écran d'un cadre ou le met en veille.",
+        "de": "Schaltet die Anzeige eines Rahmens ein oder in Standby.",
+        "es": "Enciende la pantalla de un marco o la pone en reposo."
+      },
+      "timeout_seconds": 20,
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Frame",
+            "fr": "Cadre",
+            "de": "Rahmen",
+            "es": "Marco"
+          },
           "required": true
+        },
+        {
+          "key": "state",
+          "type": "select",
+          "label": {
+            "en": "State",
+            "fr": "État",
+            "de": "Zustand",
+            "es": "Estado"
+          },
+          "required": true,
+          "default": "awake",
+          "options": [
+            {
+              "value": "awake",
+              "label": {
+                "en": "Awake",
+                "fr": "Allumé",
+                "de": "An",
+                "es": "Encendido"
+              }
+            },
+            {
+              "value": "sleeping",
+              "label": {
+                "en": "Sleeping",
+                "fr": "En veille",
+                "de": "Standby",
+                "es": "En reposo"
+              }
+            }
+          ]
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "state",
+          "type": "string",
+          "label": {
+            "en": "Requested state",
+            "fr": "État demandé",
+            "de": "Angeforderter Zustand",
+            "es": "Estado solicitado"
+          }
+        }
+      ]
+    },
+    {
+      "key": "refresh_frames",
+      "label": {
+        "en": "Refresh the frames",
+        "fr": "Actualiser les cadres",
+        "de": "Rahmen aktualisieren",
+        "es": "Actualizar los marcos"
+      },
+      "description": {
+        "en": "Read the cloud now and count the frames.",
+        "fr": "Lit le cloud maintenant et compte les cadres.",
+        "de": "Liest die Cloud jetzt und zählt die Rahmen.",
+        "es": "Lee la nube ahora y cuenta los marcos."
+      },
+      "timeout_seconds": 30,
+      "outputs": [
+        {
+          "key": "frames",
+          "type": "number",
+          "label": {
+            "en": "Frames found",
+            "fr": "Cadres trouvés",
+            "de": "Gefundene Rahmen",
+            "es": "Marcos encontrados"
+          }
+        },
+        {
+          "key": "awake",
+          "type": "number",
+          "label": {
+            "en": "Frames awake",
+            "fr": "Cadres allumés",
+            "de": "Aktive Rahmen",
+            "es": "Marcos encendidos"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "frames_status",
+      "label": {
+        "en": "Photo frames",
+        "fr": "Cadres photo",
+        "de": "Bilderrahmen",
+        "es": "Marcos de fotos"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "State of each frame, with a refresh button.",
+        "fr": "État de chaque cadre, avec un bouton d'actualisation.",
+        "de": "Zustand jedes Rahmens mit Aktualisierungsknopf.",
+        "es": "Estado de cada marco, con un botón de actualización."
+      },
+      "icon": "image",
+      "action_timeout_seconds": 30
     }
   ]
 }
