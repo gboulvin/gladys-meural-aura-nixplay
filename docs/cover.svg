@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 534" width="800" height="534">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b1f2a"/>
+      <stop offset="1" stop-color="#3a2f4f"/>
+    </linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb86b"/>
+      <stop offset="1" stop-color="#ff6f91"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="534" fill="url(#bg)"/>
+  <!-- frame -->
+  <rect x="250" y="70" width="300" height="230" rx="10" fill="#f4efe6"/>
+  <rect x="274" y="94" width="252" height="182" fill="url(#sky)"/>
+  <circle cx="400" cy="200" r="28" fill="#fff3c4"/>
+  <path d="M274 276 L350 190 L400 245 L450 205 L526 276 Z" fill="#2c2540"/>
+  <!-- stand -->
+  <rect x="385" y="300" width="30" height="18" fill="#d9d2c5"/>
+  <!-- wifi arcs: cloud access -->
+  <g fill="none" stroke="#9ad1ff" stroke-width="10" stroke-linecap="round">
+    <path d="M330 345 Q400 300 470 345"/>
+    <path d="M355 372 Q400 342 445 372"/>
+  </g>
+  <circle cx="400" cy="396" r="9" fill="#9ad1ff"/>
+  <text x="400" y="470" font-family="DejaVu Sans, Arial, sans-serif" font-size="46" font-weight="700" fill="#ffffff" text-anchor="middle">Meural / Aura / Nixplay</text>
+  <text x="400" y="506" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" fill="#cbbfe6" text-anchor="middle">Gladys Assistant</text>
+</svg>

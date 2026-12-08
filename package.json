@@ -2,7 +2,7 @@
   "name": "gladys-meural-aura-nixplay",
   "version": "1.0.0",
   "private": true,
-  "description": "Official starter template to build an external integration for Gladys Assistant with the JavaScript SDK.",
+  "description": "Meural connected photo frames for Gladys Assistant, built with the JavaScript SDK.",
   "type": "module",
   "main": "index.js",
   "scripts": {
